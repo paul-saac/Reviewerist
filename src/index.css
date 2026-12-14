@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #16181d;
+  --bg-surface: #1e2128;
+  --bg-elevated: #262a33;
+  --bg-hover: #2e333e;
+  --border-subtle: #2f3440;
+  --border-strong: #454c5a;
+  --text-primary: #f5f6f8;
+  --text-secondary: #a1a7b3;
+  --text-muted: #757c8a;
+  --cta-bg: #f5f6f8;
+  --cta-text: #16181d;
+  --cta-hover: #e2e5ea;
+
+  /* Functional semantic colors only */
+  --sem-red: #ef4444;
+  --sem-red-bg: #3e191c;
+  --sem-red-bg-hover: #522024;
+  --sem-red-border: #7f292e;
+
+  --sem-ok: #f59e0b;
+  --sem-ok-bg: #452d11;
+  --sem-ok-bg-hover: #5a3a14;
+  --sem-ok-border: #875519;
+
+  --sem-good1: #166534;
+  --sem-good1-bg: #133824;
+  --sem-good1-bg-hover: #1a4b30;
+  --sem-good1-border: #20613b;
+
+  --sem-locked: #22c55e;
+  --sem-locked-bg: #134227;
+  --sem-locked-border: #22c55e;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #343946;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #484f60;
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
