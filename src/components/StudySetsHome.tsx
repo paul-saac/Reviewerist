@@ -148,22 +148,30 @@ export function StudySetsHome({
               return (
                 <div
                   key={set.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#2C313C] bg-[#1E2128] p-5 transition-colors hover:border-[#424959]"
+                  onClick={() => onOpenSet(set.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenSet(set.id);
+                    }
+                  }}
+                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-[#2C313C] bg-[#1E2128] p-5 text-left transition-all duration-150 hover:border-[#4D5568] hover:bg-[#22262F] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onOpenSet(set.id)}
-                        className="text-left text-base font-semibold leading-snug text-[#F5F6F8] transition-colors hover:text-white"
-                      >
+                      <h3 className="text-base font-semibold leading-snug text-[#F5F6F8] transition-colors group-hover:text-white">
                         {set.title}
-                      </button>
+                      </h3>
 
                       <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => openRenameModal(set)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openRenameModal(set);
+                          }}
                           aria-label={`Rename ${set.title}`}
                           className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8F96A4] transition-colors hover:bg-[#2A2F3A] hover:text-[#F5F6F8]"
                         >
@@ -171,7 +179,10 @@ export function StudySetsHome({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setDeleteTarget(set)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteTarget(set);
+                          }}
                           aria-label={`Delete ${set.title}`}
                           className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8F96A4] transition-colors hover:bg-[#3E191C] hover:text-[#FCA5A5]"
                         >
@@ -205,25 +216,20 @@ export function StudySetsHome({
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center gap-2.5">
+                  <div className="mt-5">
                     <button
                       type="button"
                       disabled={totalPlayable === 0}
-                      onClick={() => onStartLearning(set.id)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#F5F6F8] px-4 py-2.5 text-sm font-semibold text-[#16181D] transition-colors hover:bg-[#E2E5EA] disabled:bg-[#2B303B] disabled:text-[#6B7280]"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStartLearning(set.id);
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#F5F6F8] px-4 py-2.5 text-sm font-semibold text-[#16181D] transition-colors hover:bg-[#E2E5EA] disabled:bg-[#2B303B] disabled:text-[#6B7280]"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       <span>
                         {hasActiveRound ? 'Continue' : 'Start Learning'}
                       </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenSet(set.id)}
-                      className="rounded-full border border-[#383E4C] bg-[#252932] px-4 py-2.5 text-sm font-medium text-[#E5E7EB] transition-colors hover:border-[#4F5769] hover:bg-[#2E333E]"
-                    >
-                      Cards
                     </button>
                   </div>
                 </div>

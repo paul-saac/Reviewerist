@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowLeft,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Play,
@@ -45,6 +46,7 @@ export function StudySetView({
   );
   // On mobile (< lg), switch between list view and full-width editor view
   const [mobileEditing, setMobileEditing] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const playableCards = useMemo(
     () => studySet.cards.filter(isCardPlayable),
@@ -181,7 +183,7 @@ export function StudySetView({
             {(masteredCount > 0 || hasActiveRound) && (
               <button
                 type="button"
-                onClick={onResetProgress}
+                onClick={() => setShowResetConfirm(true)}
                 title="Reset study progress for this set"
                 className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#343A47] bg-[#21252E] px-3 text-xs font-medium text-[#C8CDD8] transition-colors hover:bg-[#2B303B] hover:text-white"
               >
@@ -230,24 +232,31 @@ export function StudySetView({
               </span>
             )}
 
-            <select
-              value={listSort}
-              onChange={(e) => setListSort(e.target.value as ListSort)}
-              aria-label="Sort flashcards list"
-              className="rounded-xl border border-[#2F3440] bg-[#1E2128] px-3 py-2 text-xs font-medium text-[#D1D5DB] focus:border-[#565E70] focus:outline-none"
-            >
-              <option value="oldest">Sort: Oldest first</option>
-              <option value="newest">Sort: Newest first</option>
-            </select>
+            <div className="relative">
+              <select
+                value={listSort}
+                onChange={(e) => setListSort(e.target.value as ListSort)}
+                aria-label="Sort flashcards list"
+                className="cursor-pointer appearance-none rounded-xl border border-[#2F3440] bg-[#1E2128] py-2 pr-9 pl-3.5 text-xs font-medium text-[#D1D5DB] transition-colors hover:border-[#485062] focus:border-[#565E70] focus:outline-none"
+              >
+                <option value="oldest" className="bg-[#1E2128] text-[#F5F6F8]">
+                  Sort: Oldest first
+                </option>
+                <option value="newest" className="bg-[#1E2128] text-[#F5F6F8]">
+                  Sort: Newest first
+                </option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A7B3]" />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Main Split-Pane Workspace (Desktop) / Stacked Switcher (Mobile) */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 py-5 sm:px-6">
-        {/* Left Sidebar: Card List (hidden on mobile when editing a card) */}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 items-start gap-6 px-4 py-5 pb-16 sm:px-6">
+        {/* Left Sidebar: Full Uncut Card List (flows naturally with page scroll for Ctrl+F) */}
         <aside
-          className={`flex w-full flex-col lg:w-80 lg:shrink-0 xl:w-96 ${
+          className={`flex w-full flex-col lg:w-96 lg:shrink-0 xl:w-[420px] ${
             mobileEditing ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -269,7 +278,7 @@ export function StudySetView({
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5 overflow-y-auto pb-8 lg:max-h-[calc(100dvh-195px)] lg:pr-1">
+            <div className="space-y-3">
               {filteredCards.map((card, idx) => {
                 const isSelected = activeCard?.id === card.id;
                 const playable = isCardPlayable(card);
@@ -288,19 +297,22 @@ export function StudySetView({
                         handleSelectCard(card.id);
                       }
                     }}
-                    className={`group relative rounded-xl border p-3.5 text-left transition-colors ${
+                    className={`group relative cursor-pointer rounded-xl border p-4 text-left transition-colors ${
                       isSelected
                         ? 'border-[#F5F6F8]/80 bg-[#232730]'
                         : 'border-[#2B303B] bg-[#1E2128] hover:border-[#3E4554]'
                     }`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="mb-2 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px] font-medium text-[#8F96A4]">
                           #{idx + 1} · {isMcq ? 'Multiple choice' : 'Q&A'}
                         </span>
                         {isMastered && (
-                          <span className="h-2 w-2 rounded-full bg-[#22C55E]" title="Locked" />
+                          <span
+                            className="h-2 w-2 rounded-full bg-[#22C55E]"
+                            title="Locked"
+                          />
                         )}
                       </div>
 
@@ -327,7 +339,8 @@ export function StudySetView({
                       </div>
                     </div>
 
-                    <p className="line-clamp-2 text-sm font-medium text-[#F5F6F8]">
+                    {/* Full uncut question text for Ctrl+F searchability */}
+                    <p className="whitespace-pre-wrap break-words text-sm font-medium leading-relaxed text-[#F5F6F8]">
                       {card.question.trim() || (
                         <span className="italic text-[#6D7483]">
                           Empty question...
@@ -335,11 +348,32 @@ export function StudySetView({
                       )}
                     </p>
 
-                    <p className="mt-1 line-clamp-1 text-xs text-[#8F96A4]">
-                      {isMcq
-                        ? `${card.choices.length} choices`
-                        : card.choices[0]?.text.trim() || 'Empty answer...'}
-                    </p>
+                    {/* Full uncut choices or answer for Ctrl+F searchability */}
+                    {isMcq ? (
+                      <ul className="mt-2.5 space-y-1 border-t border-[#2A2F3A] pt-2.5">
+                        {card.choices.map((choice, cIdx) => (
+                          <li
+                            key={choice.id}
+                            className={`flex items-start gap-1.5 text-xs leading-snug ${
+                              choice.isCorrect
+                                ? 'font-medium text-[#86EFAC]'
+                                : 'text-[#9AA1AF]'
+                            }`}
+                          >
+                            <span className="shrink-0 font-semibold">
+                              {String.fromCharCode(65 + cIdx)}.
+                            </span>
+                            <span className="whitespace-pre-wrap break-words">
+                              {choice.text.trim() || 'Empty choice...'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 border-t border-[#2A2F3A] pt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#9AA1AF]">
+                        {card.choices[0]?.text.trim() || 'Empty answer...'}
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -347,9 +381,9 @@ export function StudySetView({
           )}
         </aside>
 
-        {/* Right Main Editor Pane */}
+        {/* Right Main Editor Pane (sticky on desktop while scrolling full card list) */}
         <section
-          className={`flex flex-1 flex-col ${
+          className={`flex flex-1 flex-col lg:sticky lg:top-20 lg:max-h-[calc(100dvh-100px)] lg:overflow-y-auto lg:pr-1 ${
             mobileEditing ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -447,6 +481,50 @@ export function StudySetView({
           )}
         </section>
       </div>
+
+      {/* Reset study progress confirmation modal */}
+      {showResetConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => setShowResetConfirm(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-[#3A404E] bg-[#1E2128] p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold text-[#F5F6F8]">
+              Reset study progress?
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#A1A7B3]">
+              This will clear all locked cards and your active round progress
+              for{' '}
+              <span className="font-medium text-[#F5F6F8]">
+                {studySet.title}
+              </span>
+              .
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowResetConfirm(false)}
+                className="flex-1 rounded-full border border-[#3E4554] bg-transparent px-4 py-2.5 text-sm font-semibold text-[#F5F6F8] transition-colors hover:bg-[#2A2F3A]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetProgress();
+                  setShowResetConfirm(false);
+                }}
+                className="flex-1 rounded-full bg-[#F5F6F8] px-4 py-2.5 text-sm font-semibold text-[#16181D] transition-colors hover:bg-[#E2E5EA]"
+              >
+                Reset progress
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -20,7 +20,6 @@ import type {
 } from '../types';
 import {
   applyRating,
-  changeRoundSortOrder,
   createRound,
   getRatingSubLabels,
   isCardPlayable,
@@ -99,6 +98,7 @@ export function LearningMode({
   }, [activeRound, onUpdateProgress, playableCards, progress]);
 
   // Per-turn card interaction state
+  const [turnCounter, setTurnCounter] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [selectedChoiceIds, setSelectedChoiceIds] = useState<string[]>([]);
   const [mcqSubmitted, setMcqSubmitted] = useState(false);
@@ -116,6 +116,7 @@ export function LearningMode({
     setShowAnswer(false);
     setSelectedChoiceIds([]);
     setMcqSubmitted(false);
+    setTurnCounter((c) => c + 1);
   }, []);
 
   const isMcq = currentCard ? isMultipleChoiceCard(currentCard) : false;
@@ -180,17 +181,23 @@ export function LearningMode({
     [activeRound, canRate, onUpdateProgress, progress, resetCardInteraction],
   );
 
-  const handleSortOrderChange = (newSort: SortOrder) => {
-    const updatedRound = changeRoundSortOrder(
-      activeRound,
+  const handleApplySortOrder = (newSort: SortOrder) => {
+    // Automatically resets current round progress and starts fresh using the new sort order
+    const fresh = createRound(
+      studySet.id,
       studySet.cards,
       progress.masteredCardIds,
       newSort,
     );
+    const roundToStart =
+      fresh.roundCardIds.length > 0
+        ? fresh
+        : createRound(studySet.id, studySet.cards, [], newSort);
+
     onUpdateProgress({
       ...progress,
       sortOrder: newSort,
-      activeRound: updatedRound,
+      activeRound: roundToStart,
     });
     resetCardInteraction();
   };
@@ -452,7 +459,10 @@ export function LearningMode({
             </div>
           </div>
         ) : currentCard ? (
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-[#2D323E] bg-[#1E2128] shadow-xl">
+          <div
+            key={`${currentCard.id}-${turnCounter}`}
+            className="animate-card-in flex flex-col overflow-hidden rounded-2xl border border-[#2D323E] bg-[#1E2128] shadow-xl"
+          >
             {/* Card Top Bar */}
             <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2 sm:px-7 sm:pt-5">
               <div className="flex items-center gap-2">
@@ -709,7 +719,7 @@ export function LearningMode({
       {isSettingsOpen && (
         <SessionSettingsModal
           sortOrder={activeRound.sortOrder}
-          onChangeSortOrder={handleSortOrderChange}
+          onApplySortOrder={handleApplySortOrder}
           onRestartRound={handleRestartRound}
           onClose={() => setIsSettingsOpen(false)}
         />
