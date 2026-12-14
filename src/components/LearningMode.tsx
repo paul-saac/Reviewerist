@@ -24,6 +24,7 @@ import {
   getRatingSubLabels,
   isCardPlayable,
   isMultipleChoiceCard,
+  shuffleChoicesForTurn,
   syncRoundWithCards,
 } from '../utils/roundEngine';
 import { EditFlashcardModal } from './EditFlashcardModal';
@@ -99,6 +100,9 @@ export function LearningMode({
 
   // Per-turn card interaction state
   const [turnCounter, setTurnCounter] = useState(0);
+  const [turnSeed, setTurnSeed] = useState(() =>
+    Math.floor(Math.random() * 0xffffffff),
+  );
   const [showAnswer, setShowAnswer] = useState(false);
   const [selectedChoiceIds, setSelectedChoiceIds] = useState<string[]>([]);
   const [mcqSubmitted, setMcqSubmitted] = useState(false);
@@ -117,9 +121,15 @@ export function LearningMode({
     setSelectedChoiceIds([]);
     setMcqSubmitted(false);
     setTurnCounter((c) => c + 1);
+    setTurnSeed(Math.floor(Math.random() * 0xffffffff));
   }, []);
 
   const isMcq = currentCard ? isMultipleChoiceCard(currentCard) : false;
+  const displayedChoices = useMemo(
+    () =>
+      currentCard ? shuffleChoicesForTurn(currentCard.choices, turnSeed) : [],
+    [currentCard, turnSeed],
+  );
   const correctChoiceIds = useMemo(
     () =>
       currentCard
@@ -306,12 +316,12 @@ export function LearningMode({
         }
       }
 
-      // Letter keys A-H select MCQ choice
+      // Letter keys A-H select MCQ choice in its current randomized display position
       if (isMcq && !mcqSubmitted && e.key.length === 1) {
         const code = e.key.toUpperCase().charCodeAt(0) - 65;
-        if (code >= 0 && code < currentCard.choices.length) {
+        if (code >= 0 && code < displayedChoices.length) {
           e.preventDefault();
-          handleSelectChoice(currentCard.choices[code].id);
+          handleSelectChoice(displayedChoices[code].id);
         }
       }
     };
@@ -321,6 +331,7 @@ export function LearningMode({
   }, [
     canRate,
     currentCard,
+    displayedChoices,
     handleRate,
     handleSelectChoice,
     isEditOpen,
@@ -538,7 +549,7 @@ export function LearningMode({
                   </p>
 
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
-                    {currentCard.choices.map((choice, index) => {
+                    {displayedChoices.map((choice, index) => {
                       const letter = String.fromCharCode(65 + index);
                       const isSelected = selectedChoiceIds.includes(choice.id);
 

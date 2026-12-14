@@ -7,6 +7,7 @@ import {
   getRatingSubLabels,
   isCardPlayable,
   ROUND_SIZE,
+  shuffleChoicesForTurn,
   syncRoundWithCards,
 } from './roundEngine';
 
@@ -260,5 +261,28 @@ describe('roundEngine — Vaia 20-card round mechanics', () => {
         ],
       }),
     ).toBe(true);
+  });
+
+  it('randomizes MCQ choices across turns while preserving all options and correctness', () => {
+    const original = [
+      { id: 'a', text: 'Choice 1', isCorrect: false },
+      { id: 'b', text: 'Choice 2', isCorrect: false },
+      { id: 'c', text: 'Choice 3', isCorrect: true },
+      { id: 'd', text: 'Choice 4', isCorrect: false },
+    ];
+
+    const seenOrders = new Set<string>();
+    for (let seed = 1; seed <= 25; seed++) {
+      const shuffled = shuffleChoicesForTurn(original, seed * 104729);
+      expect(shuffled).toHaveLength(4);
+      expect(shuffled.find((c) => c.id === 'c')?.isCorrect).toBe(true);
+      expect(shuffled.filter((c) => c.isCorrect)).toHaveLength(1);
+      seenOrders.add(shuffled.map((c) => c.id).join(','));
+    }
+
+    // Across 25 different turn seeds, multiple distinct arrangements must appear
+    expect(seenOrders.size).toBeGreaterThan(5);
+    // Original array must not be mutated
+    expect(original.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

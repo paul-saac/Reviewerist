@@ -1,4 +1,5 @@
 import type {
+  Choice,
   Flashcard,
   Rating,
   RoundCardItem,
@@ -35,6 +36,31 @@ export function shuffleArray<T>(
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+function createSeededRng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Randomly arranges choices for a Multiple Choice flashcard on a given turn
+ * using a pure seeded shuffle so the order stays stable while answering,
+ * then changes randomly every time a card appears.
+ */
+export function shuffleChoicesForTurn(
+  choices: readonly Choice[],
+  seed: number,
+): Choice[] {
+  if (choices.length <= 1) {
+    return [...choices];
+  }
+  return shuffleArray(choices, createSeededRng(seed));
 }
 
 export function sortCardsForStudy(
